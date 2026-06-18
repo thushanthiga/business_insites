@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "mysql-bizinsights": {
+      "command": "python",
+      "args": ["mcp_server.py"],
+      "env": {
+        "DB_HOST": "localhost",
+        "DB_PORT": "3306",
+        "DB_USER": "root",
+        "DB_PASSWORD": "your_mysql_password",
+        "DB_NAME": "your_database_name",
+        "TABLE_PREFIX": "ana_"
+      }
+    }
+  }
+}

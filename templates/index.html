@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BizInsights — Your Business Intelligence Portal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:        #0a0d14;
+    --surface:   #111520;
+    --surface2:  #181d2e;
+    --border:    #1e2540;
+    --accent:    #4f8ef7;
+    --accent2:   #a78bfa;
+    --accent3:   #34d399;
+    --text:      #e8eaf6;
+    --muted:     #6b7280;
+    --danger:    #f87171;
+    --glow:      rgba(79,142,247,0.18);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  /* ── Background mesh ── */
+  body::before{
+    content:'';
+    position:fixed;inset:0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 10%, rgba(79,142,247,.08) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 80% 80%, rgba(167,139,250,.06) 0%, transparent 60%);
+    pointer-events:none;z-index:0;
+  }
+  /* ── Layout ── */
+  header{
+    position:sticky;top:0;z-index:100;
+    background:rgba(10,13,20,.85);
+    backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--border);
+    padding:0 2rem;
+    display:flex;align-items:center;justify-content:space-between;
+    height:64px;
+  }
+  .logo{
+    font-family:'Syne',sans-serif;
+    font-size:1.35rem;font-weight:800;
+    letter-spacing:-.02em;
+    background:linear-gradient(120deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  .status-dot{
+    display:flex;align-items:center;gap:.5rem;
+    font-size:.8rem;color:var(--muted);
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);transition:.3s}
+  .dot.ok{background:var(--accent3);box-shadow:0 0 8px var(--accent3)}
+  .dot.err{background:var(--danger)}
+
+  main{
+    position:relative;z-index:1;
+    max-width:1200px;margin:0 auto;
+    padding:2.5rem 1.5rem 4rem;
+    display:grid;gap:2rem;
+  }
+
+  /* ── Hero ── */
+  .hero{text-align:center;padding:3rem 1rem 1rem}
+  .hero h1{
+    font-family:'Syne',sans-serif;
+    font-size:clamp(2rem,5vw,3.5rem);
+    font-weight:800;line-height:1.1;
+    letter-spacing:-.03em;
+    margin-bottom:1rem;
+  }
+  .hero h1 span{
+    background:linear-gradient(120deg,var(--accent),var(--accent2) 60%,var(--accent3));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  .hero p{color:var(--muted);font-size:1.05rem;max-width:520px;margin:0 auto}
+
+  /* ── Cards grid ── */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem}
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:1.4rem 1.2rem;
+    transition:.2s;
+  }
+  .card:hover{border-color:var(--accent);box-shadow:0 0 20px var(--glow)}
+  .card-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.4rem}
+  .card-value{font-family:'Syne',sans-serif;font-size:1.9rem;font-weight:700;color:var(--accent)}
+  .card-sub{font-size:.8rem;color:var(--muted);margin-top:.25rem}
+
+  /* ── Ask box ── */
+  .ask-wrap{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:2rem;
+  }
+  .ask-title{
+    font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;
+    margin-bottom:1.2rem;display:flex;align-items:center;gap:.6rem;
+  }
+  .ask-title svg{color:var(--accent)}
+  .input-row{display:flex;gap:.75rem;flex-wrap:wrap}
+  textarea{
+    flex:1;min-width:260px;
+    background:var(--surface2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:.95rem;
+    padding:.85rem 1rem;
+    resize:vertical;min-height:72px;
+    transition:.2s;
+    outline:none;
+  }
+  textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+  textarea::placeholder{color:var(--muted)}
+  .btn{
+    padding:.85rem 1.8rem;
+    border:none;border-radius:10px;
+    font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;
+    cursor:pointer;transition:.15s;
+    display:inline-flex;align-items:center;gap:.5rem;
+    white-space:nowrap;
+  }
+  .btn-primary{
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#fff;
+  }
+  .btn-primary:hover{opacity:.88;transform:translateY(-1px)}
+  .btn-primary:active{transform:translateY(0)}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .btn-ghost{
+    background:var(--surface2);color:var(--muted);
+    border:1px solid var(--border);
+  }
+  .btn-ghost:hover{color:var(--text);border-color:var(--accent)}
+
+  /* Suggestions */
+  .suggestions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+  .chip{
+    padding:.38rem .85rem;
+    background:var(--surface2);
+    border:1px solid var(--border);
+    border-radius:999px;
+    font-size:.8rem;color:var(--muted);
+    cursor:pointer;transition:.15s;
+  }
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+
+  /* ── Result panel ── */
+  .result-panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:18px;
+    overflow:hidden;
+    display:none;
+  }
+  .result-panel.visible{display:block}
+  .result-header{
+    padding:1.25rem 1.5rem;
+    border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;
+  }
+  .result-title{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700}
+  .view-tabs{display:flex;gap:.4rem}
+  .tab{
+    padding:.4rem .9rem;border-radius:7px;
+    font-size:.8rem;font-weight:600;cursor:pointer;
+    border:1px solid var(--border);
+    background:transparent;color:var(--muted);
+    transition:.15s;
+  }
+  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .tab:hover:not(.active){color:var(--text)}
+
+  .result-body{padding:1.5rem}
+
+  /* chart view */
+  .chart-container{position:relative;height:360px;margin:0 auto;max-width:800px}
+
+  /* table view */
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th{
+    background:var(--surface2);
+    padding:.7rem 1rem;text-align:left;
+    font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;
+    color:var(--muted);border-bottom:1px solid var(--border);
+  }
+  td{
+    padding:.65rem 1rem;
+    border-bottom:1px solid var(--border);
+    color:var(--text);
+  }
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:var(--surface2)}
+
+  /* KPI number */
+  .kpi-display{
+    text-align:center;padding:3rem 1rem;
+  }
+  .kpi-number{
+    font-family:'Syne',sans-serif;
+    font-size:clamp(3rem,8vw,5rem);
+    font-weight:800;
+    background:linear-gradient(120deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  .kpi-label{color:var(--muted);font-size:1rem;margin-top:.5rem}
+
+  /* raw SQL */
+  .sql-block{
+    background:var(--surface2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:1rem 1.2rem;
+    font-family:'Courier New',monospace;
+    font-size:.85rem;
+    color:var(--accent3);
+    overflow-x:auto;
+    white-space:pre-wrap;
+    margin-top:1rem;
+  }
+
+  /* explanation */
+  .explanation{
+    background:var(--surface2);
+    border-left:3px solid var(--accent2);
+    border-radius:0 10px 10px 0;
+    padding:1rem 1.2rem;
+    font-size:.9rem;
+    color:var(--muted);
+    margin-top:1rem;
+    line-height:1.6;
+  }
+
+  /* direct answer card */
+  .direct-answer{
+    padding:1.5rem;
+    line-height:1.8;
+    font-size:.95rem;
+    color:var(--text);
+  }
+  .direct-answer h1,.direct-answer h2,.direct-answer h3{
+    font-family:'Syne',sans-serif;font-weight:700;
+    color:var(--accent);margin:1rem 0 .4rem;
+  }
+  .direct-answer strong{color:var(--text)}
+  .direct-answer ul,.direct-answer ol{padding-left:1.4rem;margin:.4rem 0}
+  .direct-answer li{margin:.25rem 0}
+  .direct-answer code{
+    background:var(--surface2);padding:.1rem .4rem;
+    border-radius:4px;font-size:.85rem;color:var(--accent3);
+  }
+  .direct-answer blockquote{
+    border-left:3px solid var(--accent2);
+    padding:.5rem 1rem;margin:.75rem 0;
+    background:var(--surface2);border-radius:0 8px 8px 0;
+    color:var(--muted);
+  }
+  .mode-badge{
+    display:inline-flex;align-items:center;gap:.35rem;
+    padding:.25rem .7rem;border-radius:999px;font-size:.72rem;font-weight:600;
+    letter-spacing:.05em;text-transform:uppercase;
+  }
+  .mode-badge.direct{background:rgba(52,211,153,.12);color:var(--accent3);border:1px solid rgba(52,211,153,.25)}
+  .mode-badge.query{background:rgba(79,142,247,.12);color:var(--accent);border:1px solid rgba(79,142,247,.25)}
+  .mode-badge.hybrid{background:rgba(167,139,250,.12);color:var(--accent2);border:1px solid rgba(167,139,250,.25)}
+
+  /* schema sidebar */
+  .schema-panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:18px;
+    overflow:hidden;
+  }
+  .schema-header{
+    padding:1.1rem 1.5rem;
+    border-bottom:1px solid var(--border);
+    font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;
+    display:flex;align-items:center;gap:.5rem;
+  }
+  .schema-body{padding:1rem 1.5rem;max-height:340px;overflow-y:auto}
+  .schema-table{margin-bottom:1.2rem}
+  .schema-table-name{
+    font-size:.8rem;font-weight:600;text-transform:uppercase;
+    letter-spacing:.08em;color:var(--accent);margin-bottom:.4rem;
+    cursor:pointer;
+  }
+  .schema-table-name:hover{text-decoration:underline}
+  .schema-cols{display:flex;flex-wrap:wrap;gap:.3rem}
+  .schema-col{
+    font-size:.73rem;padding:.2rem .5rem;
+    background:var(--surface2);border:1px solid var(--border);
+    border-radius:5px;color:var(--muted);
+  }
+
+  /* spinner */
+  .spinner{
+    width:22px;height:22px;
+    border:2.5px solid var(--border);
+    border-top-color:var(--accent);
+    border-radius:50%;
+    animation:spin .7s linear infinite;
+    display:none;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .spinner.active{display:inline-block}
+
+  /* error */
+  .error-box{
+    background:rgba(248,113,113,.08);
+    border:1px solid rgba(248,113,113,.3);
+    border-radius:10px;padding:1rem 1.2rem;
+    color:var(--danger);font-size:.9rem;
+  }
+
+  /* footer */
+  footer{
+    text-align:center;padding:2rem;
+    color:var(--muted);font-size:.8rem;
+    border-top:1px solid var(--border);
+    margin-top:2rem;
+  }
+
+  /* scroll bar */
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:var(--surface)}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+  @media(max-width:640px){
+    .input-row{flex-direction:column}
+    .view-tabs{flex-wrap:wrap}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡ BizInsights</div>
+  <div class="status-dot">
+    <span class="dot" id="dbDot"></span><span id="dbStatus">DB</span>
+    &nbsp;
+    <span class="dot" id="aiDot"></span><span id="aiStatus">AI</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Hero -->
+  <section class="hero">
+    <h1>Your business data,<br/><span>explained in plain English</span></h1>
+    <p>Ask any business question — BizInsights reads your database and answers with charts, numbers, and clear explanations. No technical knowledge needed.</p>
+  </section>
+
+  <!-- Stats cards -->
+  <div class="cards" id="statsCards">
+    <div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted)">Loading your data overview…</div>
+  </div>
+
+  <!-- Two-column: ask + schema -->
+  <div style="display:grid;grid-template-columns:1fr 320px;gap:1.5rem;align-items:start" id="mainGrid">
+
+    <!-- Ask -->
+    <div class="ask-wrap">
+      <div class="ask-title">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"/>
+        </svg>
+        Ask your business a question
+      </div>
+
+      <div class="input-row">
+        <textarea id="questionInput" placeholder="e.g. What were total sales last month? Which product sold the most? How many new customers this year?"></textarea>
+        <div style="display:flex;flex-direction:column;gap:.5rem">
+          <button class="btn btn-primary" id="askBtn" onclick="askQuestion()">
+            <span id="btnText">Ask AI</span>
+            <div class="spinner" id="btnSpinner"></div>
+          </button>
+          <button class="btn btn-ghost" onclick="clearResult()">Clear</button>
+        </div>
+      </div>
+
+      <div class="suggestions" id="suggestions">
+        <span style="font-size:.78rem;color:var(--muted);align-self:center">Try:</span>
+      </div>
+    </div>
+
+    <!-- Schema sidebar -->
+    <div class="schema-panel" id="schemaPanel">
+      <div class="schema-header">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 2.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/>
+        </svg>
+        Database Tables
+      </div>
+      <div class="schema-body" id="schemaBody">
+        <div style="color:var(--muted);font-size:.85rem">Loading schema…</div>
+      </div>
+    </div>
+
+  </div><!-- /mainGrid -->
+
+  <!-- Result panel -->
+  <div class="result-panel" id="resultPanel">
+    <div class="result-header">
+      <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
+        <div class="result-title" id="resultTitle">Results</div>
+        <span class="mode-badge" id="modeBadge" style="display:none"></span>
+      </div>
+      <div class="view-tabs" id="viewTabs">
+        <button class="tab active" id="tabChart" onclick="switchTab('chart')">📊 Chart</button>
+        <button class="tab" id="tabTable" onclick="switchTab('table')">📋 Table</button>
+        <button class="tab" id="tabRaw" onclick="switchTab('raw')">🔍 Insight</button>
+      </div>
+    </div>
+    <div class="result-body">
+      <div id="viewChart"><canvas id="myChart"></canvas></div>
+      <div id="viewTable" style="display:none"><div class="table-wrap"><table id="dataTable"><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div></div>
+      <div id="viewDirect" style="display:none">
+        <div class="direct-answer" id="directAnswerBox"></div>
+      </div>
+      <div id="viewRaw" style="display:none">
+        <div class="explanation" id="explanationBox"></div>
+        <div class="sql-block" id="sqlBlock"></div>
+        <div style="margin-top:.75rem;font-size:.78rem;color:var(--muted)">⚠️ Query generated by AI. Always verify before business decisions.</div>
+      </div>
+    </div>
+  </div><!-- /resultPanel -->
+
+</main>
+
+<footer>BizInsights • Powered by OpenAI &amp; MySQL • Built for non-technical business owners</footer>
+
+<script>
+let chartInstance = null;
+let lastData = null;
+
+// ── Health check ─────────────────────────────────────────────────────────────
+async function checkHealth(){
+  try{
+    const r=await fetch('/api/health');
+    const d=await r.json();
+    document.getElementById('dbDot').className='dot '+(d.db?'ok':'err');
+    document.getElementById('aiDot').className='dot '+(d.ai?'ok':'err');
+    document.getElementById('dbStatus').textContent=d.db?'DB Connected':'DB Error';
+    document.getElementById('aiStatus').textContent=d.ai?'AI Ready':'AI Error';
+  }catch(e){
+    document.getElementById('dbDot').className='dot err';
+    document.getElementById('aiDot').className='dot err';
+  }
+}
+
+// ── Load quick stats ──────────────────────────────────────────────────────────
+async function loadStats(){
+  try{
+    const r=await fetch('/api/quick_stats');
+    const d=await r.json();
+    const cont=document.getElementById('statsCards');
+    if(!d.ok||!d.stats.length){cont.innerHTML='<div class="card" style="color:var(--muted)">No analysis tables found.</div>';return;}
+    cont.innerHTML=d.stats.map(s=>`
+      <div class="card">
+        <div class="card-label">Table</div>
+        <div class="card-value">${fmtNum(s.rows)}</div>
+        <div class="card-sub">${s.table}</div>
+      </div>`).join('');
+  }catch(e){console.error(e);}
+}
+
+// ── Load schema ───────────────────────────────────────────────────────────────
+async function loadSchema(){
+  try{
+    const r=await fetch('/api/schema');
+    const d=await r.json();
+    const body=document.getElementById('schemaBody');
+    if(!d.ok){body.innerHTML='<div style="color:var(--danger)">Error loading schema</div>';return;}
+    body.innerHTML=Object.entries(d.schema).map(([t,cols])=>`
+      <div class="schema-table">
+        <div class="schema-table-name" onclick="prefillTable('${t}')">${t}</div>
+        <div class="schema-cols">${cols.map(c=>`<span class="schema-col">${c}</span>`).join('')}</div>
+      </div>`).join('');
+    // build suggestion chips from table names
+    buildSuggestions(Object.keys(d.schema));
+  }catch(e){console.error(e);}
+}
+
+function buildSuggestions(tables){
+  const sugg=document.getElementById('suggestions');
+  const generic=[
+    'Show me total records in each table',
+    'What is the most recent entry?',
+    'Give me a summary of all data',
+  ];
+  const chips=[...generic].map(q=>`<span class="chip" onclick="prefill('${q.replace(/'/g,"\\'")}')"><b>→</b> ${q}</span>`).join('');
+  sugg.innerHTML=`<span style="font-size:.78rem;color:var(--muted);align-self:center">Try:</span>${chips}`;
+}
+
+function prefill(q){document.getElementById('questionInput').value=q;}
+function prefillTable(t){document.getElementById('questionInput').value=`Show me the top 10 rows from ${t}`;}
+
+// ── Ask question ──────────────────────────────────────────────────────────────
+async function askQuestion(){
+  const q=document.getElementById('questionInput').value.trim();
+  if(!q)return;
+  setBusy(true);
+  hideResult();
+  try{
+    const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});
+    const d=await r.json();
+    if(!d.ok){showError(d.error);return;}
+    lastData=d;
+    renderResult(d);
+  }catch(e){showError(String(e));}
+  finally{setBusy(false);}
+}
+
+document.getElementById('questionInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))askQuestion();
+});
+
+// ── Simple markdown → HTML renderer ──────────────────────────────────────────
+function mdToHtml(md){
+  if(!md) return '';
+  return md
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^### (.+)$/gm,'<h3>$1</h3>')
+    .replace(/^## (.+)$/gm,'<h2>$1</h2>')
+    .replace(/^# (.+)$/gm,'<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/`(.+?)`/g,'<code>$1</code>')
+    .replace(/^> (.+)$/gm,'<blockquote>$1</blockquote>')
+    .replace(/^[-*] (.+)$/gm,'<li>$1</li>')
+    .replace(/(<li>.*<\/li>)/s,'<ul>$1</ul>')
+    .replace(/
+
+/g,'</p><p>')
+    .replace(/^(?!<[hublp])/gm,'')
+    .trim();
+}
+
+// ── Render result ─────────────────────────────────────────────────────────────
+function renderResult(d){
+  document.getElementById('resultTitle').textContent=d.title||'Results';
+
+  // Mode badge
+  const badge=document.getElementById('modeBadge');
+  const modeLabels={direct:'💬 AI Answer',query:'📊 Data Query',hybrid:'🔍 Data + Insight'};
+  badge.textContent=modeLabels[d.mode]||'';
+  badge.className='mode-badge '+(d.mode||'query');
+  badge.style.display='';
+
+  // ── Direct answer mode ────────────────────────────────────────────────────
+  if(d.mode==='direct'){
+    document.getElementById('directAnswerBox').innerHTML=
+      '<p>'+mdToHtml(d.answer)+'</p>';
+    // Show only direct tab
+    document.getElementById('viewTabs').innerHTML=
+      '<button class="tab active" id="tabDirect" onclick="switchTab('direct')">💬 Answer</button>';
+    switchTab('direct');
+    document.getElementById('resultPanel').classList.add('visible');
+    document.getElementById('resultPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+    return;
+  }
+
+  // ── Query / Hybrid mode ───────────────────────────────────────────────────
+  // Restore all tabs
+  document.getElementById('viewTabs').innerHTML=`
+    <button class="tab active" id="tabChart" onclick="switchTab('chart')">📊 Chart</button>
+    <button class="tab" id="tabTable" onclick="switchTab('table')">📋 Table</button>
+    <button class="tab" id="tabRaw" onclick="switchTab('raw')">🔍 Insight</button>`;
+
+  document.getElementById('explanationBox').innerHTML='<p>'+mdToHtml(d.explanation)+'</p>';
+  document.getElementById('sqlBlock').textContent=d.sql;
+
+  const chartType=d.chart_type||'table';
+  renderTable(d.data);
+
+  if(chartType==='number'){
+    renderKPI(d);
+    switchTab('chart');
+  } else if(chartType==='table'||!d.x_column||!d.y_column){
+    document.getElementById('viewChart').innerHTML='<div class="kpi-display"><div class="kpi-label" style="font-size:1rem">See Table view for the data →</div></div>';
+    switchTab('table');
+  } else {
+    renderChart(d);
+    switchTab('chart');
+  }
+
+  document.getElementById('resultPanel').classList.add('visible');
+  document.getElementById('resultPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function renderKPI(d){
+  const val=d.data[0]?Object.values(d.data[0])[0]:'—';
+  document.getElementById('viewChart').innerHTML=`
+    <div class="kpi-display">
+      <div class="kpi-number">${fmtNum(val)}</div>
+      <div class="kpi-label">${d.title}</div>
+    </div>`;
+}
+
+function renderChart(d){
+  if(chartInstance){chartInstance.destroy();chartInstance=null;}
+  const canvas=document.createElement('canvas');
+  canvas.id='myChart';
+  const cont=document.getElementById('viewChart');
+  cont.innerHTML='';
+  cont.style.height='360px';
+  cont.appendChild(canvas);
+
+  const labels=d.data.map(r=>String(r[d.x_column]??'—'));
+  const values=d.data.map(r=>parseFloat(r[d.y_column])||0);
+  const colors=genColors(values.length);
+
+  const cfg={
+    type: d.chart_type==='pie'?'pie':(d.chart_type==='line'?'line':'bar'),
+    data:{
+      labels,
+      datasets:[{
+        label:d.y_column,
+        data:values,
+        backgroundColor:d.chart_type==='pie'?colors:colors.map(c=>c+'99'),
+        borderColor:colors,
+        borderWidth:d.chart_type==='line'?2:1,
+        tension:.4,
+        fill:d.chart_type==='line'?{target:'origin',above:'rgba(79,142,247,0.08)'}:false,
+        pointBackgroundColor:'var(--accent)',
+        pointRadius:d.chart_type==='line'?4:0,
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{labels:{color:'#e8eaf6',font:{family:'Inter'}}},
+        tooltip:{
+          backgroundColor:'#111520',borderColor:'#1e2540',borderWidth:1,
+          titleColor:'#e8eaf6',bodyColor:'#6b7280',
+          callbacks:{label:ctx=>' '+fmtNum(ctx.parsed.y??ctx.parsed)}
+        }
+      },
+      scales: d.chart_type==='pie'?{}:{
+        x:{grid:{color:'#1e2540'},ticks:{color:'#6b7280',font:{family:'Inter',size:11}}},
+        y:{grid:{color:'#1e2540'},ticks:{color:'#6b7280',font:{family:'Inter',size:11},callback:v=>fmtNum(v)}}
+      }
+    }
+  };
+  chartInstance=new Chart(canvas,cfg);
+}
+
+function renderTable(data){
+  if(!data||!data.length){document.getElementById('tableBody').innerHTML='<tr><td colspan="100" style="color:var(--muted);text-align:center;padding:2rem">No data</td></tr>';return;}
+  const keys=Object.keys(data[0]);
+  document.getElementById('tableHead').innerHTML='<tr>'+keys.map(k=>`<th>${k}</th>`).join('')+'</tr>';
+  document.getElementById('tableBody').innerHTML=data.map(row=>
+    '<tr>'+keys.map(k=>`<td>${row[k]??'—'}</td>`).join('')+'</tr>'
+  ).join('');
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+function switchTab(tab){
+  ['chart','table','raw','direct'].forEach(t=>{
+    const v=document.getElementById('view'+cap(t));
+    const b=document.getElementById('tab'+cap(t));
+    if(v) v.style.display=t===tab?'':'none';
+    if(b) b.className='tab'+(t===tab?' active':'');
+  });
+}
+function cap(s){return s[0].toUpperCase()+s.slice(1);}
+
+// ── UI helpers ────────────────────────────────────────────────────────────────
+function setBusy(b){
+  document.getElementById('askBtn').disabled=b;
+  document.getElementById('btnText').textContent=b?'Thinking…':'Ask AI';
+  document.getElementById('btnSpinner').className='spinner'+(b?' active':'');
+}
+function hideResult(){
+  document.getElementById('resultPanel').classList.remove('visible');
+}
+function clearResult(){
+  hideResult();
+  document.getElementById('questionInput').value='';
+}
+function showError(msg){
+  const panel=document.getElementById('resultPanel');
+  panel.classList.add('visible');
+  document.getElementById('resultTitle').textContent='Error';
+  document.getElementById('viewChart').innerHTML=`<div class="error-box">⚠️ ${msg}</div>`;
+  document.getElementById('viewTable').style.display='none';
+  document.getElementById('viewRaw').style.display='none';
+  ['chart','table','raw'].forEach(t=>document.getElementById('tab'+cap(t)).className='tab');
+  document.getElementById('tabChart').className='tab active';
+}
+function fmtNum(n){
+  const f=parseFloat(n);
+  if(isNaN(f))return n;
+  if(Math.abs(f)>=1e6)return (f/1e6).toFixed(1)+'M';
+  if(Math.abs(f)>=1e3)return (f/1e3).toFixed(1)+'K';
+  return Number.isInteger(f)?f.toString():f.toFixed(2);
+}
+function genColors(n){
+  const base=['#4f8ef7','#a78bfa','#34d399','#fb923c','#f472b6','#facc15','#38bdf8','#4ade80','#e879f9','#f87171'];
+  return Array.from({length:n},(_,i)=>base[i%base.length]);
+}
+
+// ── Responsive sidebar ────────────────────────────────────────────────────────
+function handleResize(){
+  const grid=document.getElementById('mainGrid');
+  if(window.innerWidth<800){
+    grid.style.gridTemplateColumns='1fr';
+  } else {
+    grid.style.gridTemplateColumns='1fr 320px';
+  }
+}
+window.addEventListener('resize',handleResize);
+handleResize();
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+checkHealth();
+loadStats();
+loadSchema();
+setInterval(checkHealth,30000);
+</script>
+</body>
+</html>
